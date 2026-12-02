@@ -1,0 +1,13 @@
+# 依赖
+node_modules
+
+# config.json配置
+config.json
+
+# 测试目录
+test
+# 系统配置
+.vscode
+
+# 缓存
+.cache
