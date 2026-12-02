@@ -10,11 +10,12 @@ export async function request (
     model: string, 
     input: string | OpenAI.Responses.ResponseInputItem[], 
     tools: OpenAI.Responses.Tool[]
-): Promise<OpenAI.Responses.Response> {
-    const response = await client.responses.create({
+) {
+    const stream = await client.responses.create({
         model: model,
         input: input,
         tools: tools,
+        stream: true
     })
-    return response
+    return stream
 }

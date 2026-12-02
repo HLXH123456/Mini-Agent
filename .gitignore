@@ -5,9 +5,13 @@ node_modules
 config.json
 
 # 测试目录
-test
+test/
+
 # 系统配置
 .vscode
 
 # 缓存
 .cache
+
+# 工作区
+workspace/

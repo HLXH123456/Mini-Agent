@@ -27,29 +27,45 @@ class Runtime {
                 if (!input) continue
                 if (input === "q") break
                 this.messages.push({"role": "user", "content": input})
-                // const response = await request(this.model, this.messages, this.tools)
-                // const toolCall = response.output.filter(item => item.type === "function_call")
-                // if (!toolCall) {
-                //     this.messages.push({"role": "assistant", "content": response.output_text})
-                // }
-                // const toolCallResult = await toolExecutor(toolCall)
-                // this.messages.push({"role": "assistant", "content": response.output_text, "functionCall": toolCallResult})
-                // console.log(response)
                 while (true) {
-                    const response = await request(this.model, this.messages, this.tools)
-                    const toolCalls = response.output.filter(item => item.type === "function_call")
+                    const stream = await request(this.model, this.messages, this.tools)
+                    let assistant = ""
+                    const toolCalls = []
+                    // if (toolCalls.length === 0) {
+                    //     this.messages.push({
+                    //         "role": "assistant",
+                    //         "content": response.output_text
+                    //     })
+                    //     console.log(response.output_text)
+                    //     break
+                    // }
+                    // this.messages.push(...toolCalls)
+                    // // 执行工具
+                    // const toolCallResults = await toolExecutor(toolCalls)
+                    // // 保存工具执行结果
+                    // this.messages.push(...toolCallResults)
+                    for await (const event of stream) {
+                        if (event.type === "response.output_text.delta") {
+                            assistant += event.delta
+                            process.stdout.write(event.delta)
+                        }else if (event.type === "response.output_item.done") {
+                            if (event.item.type === "function_call") {
+                                toolCalls.push(event.item)
+                            }
+                        } 
+                        else if (event.type === "response.completed") {
+                            break
+                        } 
+                        else if (event.type === "response.failed") {
+                            throw new Error(JSON.stringify(event.response))
+                        }
+                    }
+                    process.stdout.write("\n")
                     if (toolCalls.length === 0) {
-                        this.messages.push({
-                            "role": "assistant",
-                            "content": response.output_text
-                        })
-                        console.log(response.output_text)
+                        this.messages.push({"role": "assistant", "content": assistant})
                         break
                     }
-                    this.messages.push(...toolCalls)
-                    // 执行工具
                     const toolCallResults = await toolExecutor(toolCalls)
-                    // 保存工具执行结果
                     this.messages.push(...toolCallResults)
                 }
             }
